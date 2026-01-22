@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Job Dating</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .admin-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+        
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sidebar-header h1 {
+            font-size: 1.3rem;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .sidebar-menu {
+            padding: 1rem 0;
+        }
+        
+        .menu-item {
+            display: block;
+            padding: 0.75rem 1.5rem;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.3s;
+            border-left: 3px solid transparent;
+        }
+        
+        .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-left-color: #4CAF50;
+        }
+        
+        .menu-item.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border-left-color: #4CAF50;
+        }
+        
+        .menu-item i {
+            margin-right: 0.75rem;
+            width: 16px;
+            text-align: center;
+        }
+        
+        .main-content {
+            flex: 1;
+            margin-left: 250px;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header h1 {
+            font-size: 1.5rem;
+            color: #333;
+            margin: 0;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #666;
+            margin-top: 0.5rem;
+        }
+        
+        .section {
+            background: white;
+            margin-bottom: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .section-header {
+            background: #f8f9fa;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .section-header h2 {
+            color: #333;
+            font-size: 1.2rem;
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table th,
+        .table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.8rem;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 200px;
+            }
+            .main-content {
+                margin-left: 200px;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>📊 Admin Panel</h1>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="/admin/dashboard" class="menu-item active">
+                    <i>🏠</i> Dashboard
+                </a>
+                <a href="/admin/annonces" class="menu-item">
+                    <i>📋</i> Manage Announcements
+                </a>
+                <a href="/admin/create-annonce" class="menu-item">
+                    <i>➕</i> Create Announcement
+                </a>
+                <a href="/admin/archived-annonces" class="menu-item">
+                    <i>📦</i> Archived Announcements
+                </a>
+                <a href="/admin/create-entreprise" class="menu-item">
+                    <i>🏢</i> Add Company
+                </a>
+                <a href="/admin/students" class="menu-item">
+                    <i>👥</i> View Students
+                </a>
+                <div style="border-top: 1px solid rgba(255,255,255,0.1); margin: 1rem 0;"></div>
+                <a href="/admin/logout" class="menu-item" style="color: #ff6b6b;">
+                    <i>🚪</i> Logout
+                </a>
+            </nav>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1>Dashboard</h1>
+                <div class="header-actions">
+                    <span>Welcome, {{ session.admin_user.name|e }}</span>
+                    <a href="/admin/logout" class="btn btn-danger">Logout</a>
+                </div>
+            </div>
+            
+            <div class="container">
+                {% if app.request.get('success') == 'entreprise_created' %}
+                    <div class="success">Entreprise created successfully!</div>
+                {% elseif app.request.get('success') == 'annonce_created' %}
+                    <div class="success">Job offer created successfully!</div>
+                {% endif %}
+                
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-number">{{ annonceStats.active }}</div>
+                        <div class="stat-label">Active Announcements</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">{{ annonceStats.archived }}</div>
+                        <div class="stat-label">Archived Announcements</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">{{ entreprises|length }}</div>
+                        <div class="stat-label">Total Companies</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">{{ students|length }}</div>
+                        <div class="stat-label">Total Students</div>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <div class="section-header">
+                        <h2>Recent Companies</h2>
+                        <a href="/admin/create-entreprise" class="btn btn-primary">Add Company</a>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Sector</th>
+                                <th>Location</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entreprise in entreprises|slice(0, 5) %}
+                            <tr>
+                                <td>{{ entreprise.id }}</td>
+                                <td>{{ entreprise.NAME|e }}</td>
+                                <td>{{ entreprise.secteur|e }}</td>
+                                <td>{{ entreprise.localisation|e }}</td>
+                                <td>{{ entreprise.email|e }}</td>
+                                <td>{{ entreprise.telephone|default('N/A')|e }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if entreprises|length > 5 %}
+                    <div style="padding: 1rem; text-align: center;">
+                        <a href="/admin/create-entreprise" class="btn btn-secondary">View All Companies</a>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="section">
+                    <div class="section-header">
+                        <h2>Recent Job Offers</h2>
+                        <a href="/admin/create-annonce" class="btn btn-primary">Add Job Offer</a>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Company</th>
+                                <th>Contract Type</th>
+                                <th>Location</th>
+                                <th>Created</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for annonce in annonces|slice(0, 5) %}
+                            <tr>
+                                <td>{{ annonce.id }}</td>
+                                <td>{{ annonce.titre|e }}</td>
+                                <td>{{ annonce.entreprise_name|default('N/A')|e }}</td>
+                                <td>{{ annonce.type_contrat|e }}</td>
+                                <td>{{ annonce.localisation|e }}</td>
+                                <td>{{ annonce.created_at|date('M j, Y') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if annonces|length > 5 %}
+                    <div style="padding: 1rem; text-align: center;">
+                        <a href="/admin/annonces" class="btn btn-secondary">View All Offers</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

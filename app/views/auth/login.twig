@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Dating - Modern Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-[#0f172a] min-h-screen relative">
+    
+    <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-900/20 blur-[120px]"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-900/20 blur-[120px]"></div>
+
+    <div class="flex justify-center items-start min-h-screen py-6 px-6 relative">
+        <div class="glass-card w-full max-w-[440px] p-10 rounded-[2rem] shadow-2xl z-10 my-6">
+        
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold tracking-tight text-gray-900 mb-2">
+                Job <span class="bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600">Dating</span>
+            </h1>
+            <p class="text-gray-500 font-medium">Welcome back! Please enter your details.</p>
+        </div>
+
+        {% if errors %}
+            <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-r-xl">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm text-red-700">
+                            {% if errors == 'csrf' %}
+                                Security token expired. Please try again.
+                            {% elseif errors == 'empty' %}
+                                Please fill in all fields.
+                            {% elseif errors == 'invalid' %}
+                                Invalid email or password.
+                            {% elseif errors == 'role' %}
+                                Invalid user role.
+                            {% else %}
+                                Check your information and try again.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <form action="/login" method="POST" class="space-y-6">
+            <input type="hidden" name="_token" value="{{ csrfToken }}">
+
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
+                <input type="email" name="email" required
+                    class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all placeholder:text-gray-400"
+                    placeholder="name@company.com">
+            </div>
+
+            <div>
+                <div class="flex justify-between mb-2">
+                    <label class="text-sm font-semibold text-gray-700">Password</label>
+                    <a href="#" class="text-sm font-bold text-indigo-600 hover:text-indigo-500">Forgot?</a>
+                </div>
+                <input type="password" name="password" required
+                    class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all placeholder:text-gray-400"
+                    placeholder="••••••••">
+            </div>
+
+            <button type="submit"
+                class="w-full py-4 px-6 bg-[#1e1b4b] hover:bg-[#312e81] text-white font-bold rounded-2xl transition-all shadow-lg shadow-indigo-500/20 active:scale-[0.98]">
+                Sign In
+            </button>
+        </form>
+
+        <div class="mt-10 pt-8 border-t border-gray-100 text-center">
+            <p class="text-gray-500 font-medium mb-4">
+                Don't have an account? 
+            </p>
+            <a href="/register" 
+               class="inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-indigo-500/20 active:scale-[0.98]">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+                </svg>
+                Create Account
+            </a>
+        </div>
+    </div>
+    </div>
+</body>
+</html>
