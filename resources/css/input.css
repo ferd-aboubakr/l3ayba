@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom components */
+@layer components {
+  .glass-card {
+    @apply bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl;
+  }
+  
+  .glass-input {
+    @apply bg-white/5 border border-white/10 backdrop-blur-md rounded-lg;
+  }
+  
+  .glass-input:focus {
+    @apply bg-white/10 border-white/20;
+  }
+  
+  .btn-primary {
+    @apply bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 hover:transform hover:scale-105 hover:shadow-xl;
+  }
+  
+  .glass-nav {
+    @apply bg-white/5 backdrop-blur-md border-b border-white/10;
+  }
+}

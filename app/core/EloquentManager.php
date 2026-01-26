@@ -7,6 +7,7 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 class EloquentManager
 {
     private static $instance = null;
+    private $capsule;
 
     public static function getInstance()
     {
@@ -20,20 +21,23 @@ class EloquentManager
     {
         require_once __DIR__ . '/../../config/config.php';
         
-        $capsule = new Capsule();
+        $this->capsule = new Capsule();
         
-        $capsule->addConnection([
+        $this->capsule->addConnection([
             'driver' => 'mysql',
             'host' => DB_HOST,
             'database' => DB_NAME,
             'username' => DB_USER,
             'password' => DB_PASS,
-            'charset' => 'utf8mb4',
+            'charset' => DB_CHARSET,
             'collation' => 'utf8mb4_unicode_ci',
-        ]);
+            'prefix' => '',
+            'strict' => true,
+            'engine' => null,
+        ], 'default');
         
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
+        $this->capsule->setAsGlobal();
+        $this->capsule->bootEloquent();
     }
 
     private function __clone() {}
@@ -41,5 +45,10 @@ class EloquentManager
     public function __wakeup()
     {
         throw new \Exception("Cannot unserialize singleton");
+    }
+    
+    public function getConnection()
+    {
+        return $this->capsule->getConnection();
     }
 }

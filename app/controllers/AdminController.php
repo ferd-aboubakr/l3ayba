@@ -5,24 +5,15 @@ use App\Core\Controller;
 use App\Core\Session;
 use App\Core\Security;
 use App\Models\User;
-use App\Models\Student;
 use App\Models\Entreprise;
 use App\Models\Annonce;
+use App\Models\Application;
 
 class AdminController extends Controller
 {
-    private $userModel;
-    private $studentModel;
-    private $entrepriseModel;
-    private $annonceModel;
-    
     public function __construct()
     {
         parent::__construct();
-        $this->userModel = new User();
-        $this->studentModel = new Student();
-        $this->entrepriseModel = new Entreprise();
-        $this->annonceModel = new Annonce();
     }
     
     public function login()
@@ -62,11 +53,11 @@ class AdminController extends Controller
             exit;
         }
         
-        $entreprises = $this->entrepriseModel->getAll();
-        $annonces = $this->annonceModel->getAll();
-        $students = $this->studentModel->getAll();
-        $recentAnnonces = $this->annonceModel->getRecent(3);
-        $annonceStats = $this->annonceModel->getStatistics();
+        $entreprises = Entreprise::all();
+        $annonces = Annonce::all();
+        $students = User::students()->get();
+        $recentAnnonces = Annonce::active()->orderBy('created_at', 'desc')->limit(3)->get();
+        $annonceStats = $this->getAnnonceStats();
         
         $this->view('admin/dashboard', [
             'entreprises' => $entreprises,
@@ -85,7 +76,7 @@ class AdminController extends Controller
             exit;
         }
         
-        $annonces = $this->annonceModel->getAll();
+        $annonces = Annonce::all();
         
         $this->view('admin/annonces', [
             'annonces' => $annonces,
@@ -100,7 +91,7 @@ class AdminController extends Controller
             exit;
         }
         
-        $annonces = $this->annonceModel->getArchived();
+        $annonces = Annonce::archived()->get();
         
         $this->view('admin/archived-annonces', [
             'annonces' => $annonces,
@@ -129,7 +120,7 @@ class AdminController extends Controller
                 'telephone' => $this->security->sanitize($_POST['telephone'] ?? '')
             ];
             
-            if ($this->entrepriseModel->create($data)) {
+            if (Entreprise::create($data)) {
                 header('Location: /admin/dashboard?success=entreprise_created');
                 exit;
             } else {
@@ -152,7 +143,7 @@ class AdminController extends Controller
             exit;
         }
         
-        $entreprises = $this->entrepriseModel->getAll();
+        $entreprises = Entreprise::all();
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $csrfToken = $_POST['_csrf'] ?? '';
@@ -170,7 +161,7 @@ class AdminController extends Controller
                 'entreprise_id' => $_POST['entreprise_id'] ?? ''
             ];
             
-            if ($this->annonceModel->create($data)) {
+            if (Annonce::create($data)) {
                 header('Location: /admin/dashboard?success=annonce_created');
                 exit;
             } else {
@@ -195,8 +186,8 @@ class AdminController extends Controller
             exit;
         }
         
-        $annonce = $this->annonceModel->findById($id);
-        $entreprises = $this->entrepriseModel->getAll();
+        $annonce = Annonce::find($id);
+        $entreprises = Entreprise::all();
         
         if (!$annonce) {
             header('Location: /admin/annonces');
@@ -218,7 +209,9 @@ class AdminController extends Controller
                 'competences' => $this->security->sanitize($_POST['competences'] ?? '')
             ];
             
-            if ($this->annonceModel->update($id, $data)) {
+            $annonce = Annonce::find($id);
+            if ($annonce) {
+                $annonce->update($data);
                 header('Location: /admin/annonces?success=annonce_updated');
                 exit;
             } else {
@@ -251,7 +244,9 @@ class AdminController extends Controller
                 die('CSRF token validation failed');
             }
             
-            if ($this->annonceModel->archive($id)) {
+            $annonce = Annonce::find($id);
+            if ($annonce) {
+                $annonce->update(['deleted' => true]);
                 header('Location: /admin/annonces?success=annonce_archived');
                 exit;
             }
@@ -273,7 +268,9 @@ class AdminController extends Controller
                 die('CSRF token validation failed');
             }
             
-            if ($this->annonceModel->restore($id)) {
+            $annonce = Annonce::find($id);
+            if ($annonce) {
+                $annonce->update(['deleted' => false]);
                 header('Location: /admin/archived-annonces?success=annonce_restored');
                 exit;
             }
@@ -289,12 +286,132 @@ class AdminController extends Controller
             exit;
         }
         
-        $students = $this->studentModel->getAll();
+        $students = User::students()->get();
+        
+        // Calculate statistics
+        $totalStudents = $students->count();
+        $promotions = $students->pluck('promotion')->unique()->count();
+        $specializations = $students->pluck('specialisation')->unique()->count();
         
         $this->view('admin/students', [
             'students' => $students,
+            'totalStudents' => $totalStudents,
+            'promotions' => $promotions,
+            'specializations' => $specializations,
             'csrfToken' => $this->security->generateCsrfToken()
         ]);
+    }
+    
+    public function voirCandidatures($annonceId)
+    {
+        if (!$this->session->get('admin_user')) {
+            header('Location: /admin/login');
+            exit;
+        }
+        
+        $annonce = Annonce::with('entreprise')->find($annonceId);
+        if (!$annonce) {
+            header('Location: /admin/annonces');
+            exit;
+        }
+        
+        $applications = Application::with('student')
+            ->byAnnonce($annonceId)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        
+        $this->view('admin/candidatures', [
+            'annonce' => $annonce->toArray(),
+            'applications' => $applications->toArray(),
+            'csrfToken' => $this->security->generateCsrfToken()
+        ]);
+    }
+    
+    public function updateStatutCandidature()
+    {
+        if (!$this->session->get('admin_user')) {
+            $this->json(['error' => 'Unauthorized'], 401);
+            return;
+        }
+        
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->json(['error' => 'Method not allowed'], 405);
+            return;
+        }
+        
+        $csrfToken = $_POST['_csrf'] ?? '';
+        if (!$this->security->verifyCsrfToken($csrfToken)) {
+            $this->json(['error' => 'CSRF token validation failed'], 403);
+            return;
+        }
+        
+        $applicationId = $this->security->sanitize($_POST['application_id'] ?? '');
+        $status = $this->security->sanitize($_POST['status'] ?? '');
+        
+        if (empty($applicationId) || !is_numeric($applicationId)) {
+            $this->json(['error' => 'Invalid application ID'], 400);
+            return;
+        }
+        
+        if (!in_array($status, ['pending', 'accepted', 'rejected'])) {
+            $this->json(['error' => 'Invalid status'], 400);
+            return;
+        }
+        
+        try {
+            $application = Application::find($applicationId);
+            if (!$application) {
+                $this->json(['error' => 'Application not found'], 404);
+                return;
+            }
+            
+            $application->update(['status' => $status]);
+            
+            $this->json(['success' => true, 'message' => 'Application status updated successfully']);
+        } catch (\Throwable $e) {
+            error_log('Update application status failed: ' . $e->getMessage());
+            $this->json(['error' => 'Failed to update status', 'message' => $e->getMessage()], 500);
+        }
+    }
+    
+    public function downloadCv($applicationId)
+    {
+        if (!$this->session->get('admin_user')) {
+            header('Location: /admin/login');
+            exit;
+        }
+        
+        $application = Application::find($applicationId);
+        if (!$application || !$application->cv_path) {
+            http_response_code(404);
+            echo 'CV not found';
+            exit;
+        }
+        
+        $cvPath = __DIR__ . '/../../public/' . $application->cv_path;
+        if (!file_exists($cvPath)) {
+            http_response_code(404);
+            echo 'CV file not found';
+            exit;
+        }
+        
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="CV_' . $application->student->name . '.pdf"');
+        header('Content-Length: ' . filesize($cvPath));
+        readfile($cvPath);
+        exit;
+    }
+
+    private function getAnnonceStats()
+    {
+        $activeCount = Annonce::active()->count();
+        $archivedCount = Annonce::archived()->count();
+        
+        return [
+            'active' => $activeCount,
+            'archived' => $archivedCount,
+            'total' => $activeCount + $archivedCount
+        ];
     }
     
     public function logout()

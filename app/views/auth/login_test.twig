@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Test</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background: #0f172a; 
+            color: white; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh; 
+            margin: 0;
+        }
+        .card {
+            background: white; 
+            color: black; 
+            padding: 2rem; 
+            border-radius: 1rem; 
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Login Test Page</h1>
+        <p>If you can see this, the view system is working.</p>
+        <p>CSRF Token: {{ csrfToken }}</p>
+        {% if errors %}
+        <p style="color: red;">Error: {{ errors }}</p>
+        {% endif %}
+    </div>
+</body>
+</html>

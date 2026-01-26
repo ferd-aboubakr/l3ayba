@@ -9,7 +9,7 @@ abstract class BaseModel extends EloquentModel
 {
     use HasFactory;
     
-    protected $connection = 'mysql';
+    protected $connection = 'default';
     
     /**
      * Disable timestamps if not needed

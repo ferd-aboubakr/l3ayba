@@ -78,7 +78,7 @@ class Router
     }
 
     // DEBUG: Uncomment the line below to see what the router is looking for
-    // die("Router is looking for: " . $requestRoute);
+    // error_log("Router is looking for: " . $requestRoute);
 
     $method = $_SERVER['REQUEST_METHOD'];
     if (!isset(self::$routes[$method])) {
@@ -92,6 +92,8 @@ class Router
             // Handle different route parameter patterns
             if (strpos($route, '{id}') !== false) {
                 $routeRegex = str_replace('{id}', '(\d+)', $route);
+            } elseif (strpos($route, '{annonceId}') !== false) {
+                $routeRegex = str_replace('{annonceId}', '(\d+)', $route);
             } elseif (strpos($route, '{slug}') !== false) {
                 $routeRegex = str_replace('{slug}', '([a-zA-Z0-9_-]+)', $route);
             } else {
@@ -107,9 +109,6 @@ class Router
              * Check if the requested route matches the current route pattern.
              */
             if (preg_match($routeRegex, $requestRoute, $routeMatches)) {
-                error_log("Router Debug: Checking route '$route' against '$requestRoute'");
-                error_log("Router Debug: routeMatches=" . print_r($routeMatches, true));
-                
                 array_shift($routeMatches);
 
                 /**
@@ -140,7 +139,6 @@ class Router
                  */
                 $routeParams = array_combine($routeParamsNames, $routeParamsValues);
 
-                error_log("Router Debug: Final routeParams=" . print_r($routeParams, true));
                 return $this->resolveAction($action, $routeParams);
             }
         }
@@ -149,9 +147,6 @@ class Router
 
     private function resolveAction($action, $routeParams)
     {
-        error_log("Router Debug: action=" . print_r($action, true));
-        error_log("Router Debug: routeParams=" . print_r($routeParams, true));
-        
         if (is_callable($action)) {
             return call_user_func_array($action, $routeParams);
         } else if (is_array($action)) {

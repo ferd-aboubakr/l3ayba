@@ -1,80 +1,42 @@
 <?php
+
 namespace App\Controllers;
 
 use App\Core\Controller;
-use App\Core\Session;
 use App\Core\Security;
-use App\Models\Student;
+use App\Models\User;
 use App\Models\Annonce;
 use App\Models\Entreprise;
 use App\Models\Application;
 
 class StudentController extends Controller
 {
-    private $studentModel;
-    private $annonceModel;
-    private $entrepriseModel;
-    private $applicationModel;
-    
+    protected $annonceModel;
+    protected $entrepriseModel;
+
     public function __construct()
     {
         parent::__construct();
-        $this->studentModel = new Student();
         $this->annonceModel = new Annonce();
         $this->entrepriseModel = new Entreprise();
-        $this->applicationModel = new Application();
     }
-    
-    public function login()
-    {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $csrfToken = $_POST['_csrf'] ?? '';
-            if (!$this->security->verifyCsrfToken($csrfToken)) {
-                die('CSRF token validation failed');
-            }
-            
-            $email = $this->security->sanitizeEmail($_POST['email'] ?? '');
-            $password = $_POST['password'] ?? '';
-            
-            $student = $this->studentModel->login($email, $password);
-            
-            if ($student) {
-                $this->session->set('student_user', $student);
-                header('Location: /student/annonces');
-                exit;
-            } else {
-                $this->view('student/login', [
-                    'error' => 'Invalid credentials',
-                    'csrfToken' => $this->security->generateCsrfToken()
-                ]);
-            }
-        } else {
-            $this->view('student/login', [
-                'csrfToken' => $this->security->generateCsrfToken()
-            ]);
-        }
-    }
-    
+
     public function register()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $csrfToken = $_POST['_csrf'] ?? '';
-            if (!$this->security->verifyCsrfToken($csrfToken)) {
-                die('CSRF token validation failed');
-            }
-            
             $data = [
-                'name' => $this->security->sanitize($_POST['name'] ?? ''),
-                'email' => $this->security->sanitizeEmail($_POST['email'] ?? ''),
+                'name' => $_POST['name'] ?? '',
+                'email' => $_POST['email'] ?? '',
                 'password' => $_POST['password'] ?? '',
-                'promotion' => $this->security->sanitize($_POST['promotion'] ?? ''),
-                'specialisation' => $this->security->sanitize($_POST['specialisation'] ?? '')
+                'promotion' => $_POST['promotion'] ?? '',
+                'specialisation' => $_POST['specialisation'] ?? ''
             ];
-            
-            if ($this->studentModel->create($data)) {
-                header('Location: /student/login?success=registered');
+
+            try {
+                $this->userModel->create($data);
+                header('Location: /student/login');
                 exit;
-            } else {
+            } catch (\Exception $e) {
                 $this->view('student/register', [
                     'error' => 'Registration failed',
                     'csrfToken' => $this->security->generateCsrfToken()
@@ -86,7 +48,7 @@ class StudentController extends Controller
             ]);
         }
     }
-    
+
     public function annonces()
     {
         if (!$this->session->get('student_user')) {
@@ -94,16 +56,36 @@ class StudentController extends Controller
             exit;
         }
         
-        $annonces = $this->annonceModel->getActive();
-        $entreprises = $this->entrepriseModel->getAll();
+        $annonces = Annonce::with('entreprise')
+            ->active()
+            ->orderBy('created_at', 'desc')
+            ->get();
+            
+        $entreprises = Entreprise::orderBy('NAME', 'asc')->get();
+        
+        // Get student's application status
+        $studentId = $this->session->get('student_user')['id'];
+        $studentApplications = Application::byStudent($studentId)->get();
+        
+        // Add application status to each annonce
+        $annoncesWithStatus = $annonces->map(function ($annonce) use ($studentApplications) {
+            $application = $studentApplications->firstWhere('annonce_id', $annonce->id);
+            
+            $annonce->can_apply = !$annonce->deleted && !$application;
+            $annonce->has_applied = (bool) $application;
+            $annonce->application_status = $application ? $application->status : 'available';
+            $annonce->applied_offer_title = $application ? $annonce->titre : '';
+            
+            return $annonce;
+        });
         
         $this->view('student/annonces', [
-            'annonces' => $annonces,
-            'entreprises' => $entreprises,
+            'annonces' => $annoncesWithStatus->toArray(),
+            'entreprises' => $entreprises->toArray(),
             'csrfToken' => $this->security->generateCsrfToken()
         ]);
     }
-    
+
     public function search()
     {
         if (!$this->session->get('student_user')) {
@@ -115,39 +97,18 @@ class StudentController extends Controller
             $entrepriseFilter = $_GET['entreprise'] ?? '';
             $contratFilter = $_GET['contrat'] ?? '';
 
-            $annonces = $this->annonceModel->search($query, $entrepriseFilter, $contratFilter);
-            
-            // Get student's application status
-            $studentId = $this->session->get('student_user')['id'];
-            $hasAnyApplication = $this->applicationModel->hasAnyApplication($studentId);
-            $studentApplication = null;
-            
-            if ($hasAnyApplication) {
-                $studentApplication = $this->applicationModel->getStudentApplication($studentId);
-            }
-            
-            // Add application status to each annonce
-            foreach ($annonces as &$annonce) {
-                $annonce['can_apply'] = !$annonce['deleted'] && !$hasAnyApplication;
-                $annonce['has_applied'] = $this->applicationModel->hasApplied($studentId, $annonce['id']);
-                
-                if ($hasAnyApplication) {
-                    $annonce['application_status'] = 'other_applied';
-                    $annonce['applied_offer_title'] = $studentApplication['titre'] ?? '';
-                } elseif ($annonce['has_applied']) {
-                    $annonce['application_status'] = 'applied';
-                } else {
-                    $annonce['application_status'] = 'available';
-                }
-            }
+            $annonces = Annonce::search($query, $entrepriseFilter, $contratFilter)
+                ->with('entreprise')
+                ->orderBy('created_at', 'desc')
+                ->get();
 
-            $this->json($annonces);
+            $this->json($annonces->toArray());
         } catch (\Throwable $e) {
             error_log('Student search failed: ' . $e->getMessage());
             $this->json(['error' => 'Search failed', 'message' => $e->getMessage()], 500);
         }
     }
-    
+
     public function postuler()
     {
         if (!$this->session->get('student_user')) {
@@ -167,6 +128,7 @@ class StudentController extends Controller
         }
 
         $annonceId = $this->security->sanitize($_POST['annonce_id'] ?? '');
+        $motivation = $this->security->sanitize($_POST['motivation'] ?? '');
         $studentId = $this->session->get('student_user')['id'];
 
         if (empty($annonceId) || !is_numeric($annonceId)) {
@@ -174,34 +136,55 @@ class StudentController extends Controller
             return;
         }
 
+        if (empty($motivation)) {
+            $this->json(['error' => 'Motivation message is required'], 400);
+            return;
+        }
+
         try {
             // Check if annonce exists and is not archived
-            $annonce = $this->annonceModel->findById($annonceId);
-            if (!$annonce || $annonce['deleted']) {
+            $annonce = Annonce::find($annonceId);
+            if (!$annonce || $annonce->deleted) {
                 $this->json(['error' => 'Job offer not available or has been archived'], 404);
                 return;
             }
 
-            // Check if student already has any application
-            if ($this->applicationModel->hasAnyApplication($studentId)) {
-                $this->json(['error' => 'You have already applied to another offer. You can only apply to one offer at a time.'], 400);
-                return;
-            }
-
-            // Check if already applied to this specific offer
-            if ($this->applicationModel->hasApplied($studentId, $annonceId)) {
+            // Check if student already applied to this offer
+            if (Application::hasApplied($studentId, $annonceId)) {
                 $this->json(['error' => 'You have already applied to this offer'], 400);
                 return;
             }
 
+            // Check if student has already been accepted for any offer
+            $hasAcceptedApplication = Application::where('student_id', $studentId)
+                ->where('status', 'accepted')
+                ->exists();
+                
+            if ($hasAcceptedApplication) {
+                $this->json(['error' => 'You have already been accepted for an offer and cannot apply to more offers'], 400);
+                return;
+            }
+
+            // Handle CV upload (optional)
+            $cvPath = null;
+            if (isset($_FILES['cv']) && $_FILES['cv']['error'] === UPLOAD_ERR_OK) {
+                $cvPath = $this->handleCvUpload($_FILES['cv']);
+                if (!$cvPath) {
+                    $this->json(['error' => 'Failed to upload CV'], 400);
+                    return;
+                }
+            }
+
             // Create application
-            $result = $this->applicationModel->create([
+            $application = Application::create([
                 'student_id' => $studentId,
                 'annonce_id' => $annonceId,
+                'motivation' => $motivation,
+                'cv_path' => $cvPath,
                 'status' => 'pending'
             ]);
 
-            if ($result) {
+            if ($application) {
                 $this->json(['success' => true, 'message' => 'Application submitted successfully']);
             } else {
                 $this->json(['error' => 'Failed to submit application'], 500);
@@ -211,7 +194,64 @@ class StudentController extends Controller
             $this->json(['error' => 'Application failed', 'message' => $e->getMessage()], 500);
         }
     }
-    
+
+    private function handleCvUpload($file)
+    {
+        // Validate file type
+        $allowedTypes = ['application/pdf'];
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mimeType = finfo_file($finfo, $file['tmp_name']);
+        finfo_close($finfo);
+
+        if (!in_array($mimeType, $allowedTypes)) {
+            return null;
+        }
+
+        // Validate file size (5MB max)
+        $maxSize = 5 * 1024 * 1024; // 5MB
+        if ($file['size'] > $maxSize) {
+            return null;
+        }
+
+        // Generate secure filename
+        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
+        $filename = 'cv_' . uniqid() . '_' . time() . '.' . $extension;
+        $uploadDir = __DIR__ . '/../../public/uploads/cv/';
+        
+        // Create directory if it doesn't exist
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $uploadPath = $uploadDir . $filename;
+        
+        if (move_uploaded_file($file['tmp_name'], $uploadPath)) {
+            return 'uploads/cv/' . $filename;
+        }
+
+        return null;
+    }
+
+    public function mesCandidatures()
+    {
+        if (!$this->session->get('student_user')) {
+            header('Location: /student/login');
+            exit;
+        }
+        
+        $studentId = $this->session->get('student_user')['id'];
+        
+        $applications = Application::with(['annonce.entreprise'])
+            ->byStudent($studentId)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        
+        $this->view('student/mes-candidatures', [
+            'applications' => $applications->toArray(),
+            'csrfToken' => $this->security->generateCsrfToken()
+        ]);
+    }
+
     public function logout()
     {
         $this->session->destroy();

@@ -4,255 +4,199 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Students Management - Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #f5f5f5;
-        }
-        
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 1rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .header h1 {
-            font-size: 1.5rem;
-        }
-        
-        .header-actions {
-            display: flex;
-            gap: 1rem;
-            align-items: center;
-        }
-        
-        .btn {
-            padding: 0.5rem 1rem;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-block;
-            font-weight: 500;
-            transition: all 0.3s;
-        }
-        
-        .btn-secondary {
-            background: #2196F3;
-            color: white;
-        }
-        
-        .btn-danger {
-            background: #f44336;
-            color: white;
-        }
-        
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 2rem auto;
-            padding: 0 2rem;
-        }
-        
-        .section {
-            background: white;
-            margin-bottom: 2rem;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            overflow: hidden;
-        }
-        
-        .section-header {
-            background: #f8f9fa;
-            padding: 1rem 1.5rem;
-            border-bottom: 1px solid #e9ecef;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .section-header h2 {
-            color: #333;
-            font-size: 1.2rem;
-        }
-        
-        .stats-row {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
-            padding: 1.5rem;
-            background: #f8f9fa;
-            border-bottom: 1px solid #e9ecef;
-        }
-        
-        .stat-card {
-            text-align: center;
-            padding: 1rem;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        
-        .stat-number {
-            font-size: 2rem;
-            font-weight: bold;
-            color: #667eea;
-        }
-        
-        .stat-label {
-            color: #666;
-            margin-top: 0.5rem;
-            font-size: 0.9rem;
-        }
-        
-        .table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        
-        .table th,
-        .table td {
-            padding: 1rem;
-            text-align: left;
-            border-bottom: 1px solid #e9ecef;
-        }
-        
-        .table th {
-            background: #f8f9fa;
-            font-weight: 600;
-            color: #333;
-        }
-        
-        .table tr:hover {
-            background: #f8f9fa;
-        }
-        
-        .no-results {
-            text-align: center;
-            padding: 3rem;
-            color: #666;
-            font-size: 1.1rem;
-        }
-        
-        .email {
-            color: #667eea;
-            text-decoration: none;
-        }
-        
-        .email:hover {
-            text-decoration: underline;
-        }
-        
-        .promotion-badge {
-            background: #e3f2fd;
-            color: #1976d2;
-            padding: 0.25rem 0.5rem;
-            border-radius: 3px;
-            font-size: 0.8rem;
-            font-weight: 500;
-        }
-        
-        .specialisation-badge {
-            background: #f3e5f5;
-            color: #7b1fa2;
-            padding: 0.25rem 0.5rem;
-            border-radius: 3px;
-            font-size: 0.8rem;
-            font-weight: 500;
-        }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0f172a; }
+        .glass-sidebar { background: rgba(255, 255, 255, 0.02); backdrop-filter: blur(15px); border-right: 1px solid rgba(255, 255, 255, 0.05); }
+        .glass-card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .stat-card:hover { transform: translateY(-5px); transition: all 0.3s ease; background: rgba(255, 255, 255, 0.05); }
     </style>
 </head>
-<body>
-    <div class="header">
-        <h1>Students Management</h1>
-        <div class="header-actions">
-            <span>Welcome, {{ session.admin_user.name|e }}</span>
-            <a href="/admin/dashboard" class="btn btn-secondary">Dashboard</a>
-            <a href="/admin/logout" class="btn btn-danger">Logout</a>
-        </div>
+<body class="text-white min-h-screen flex">
+
+    <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10">
+        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-900/20 blur-[120px]"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-900/20 blur-[120px]"></div>
     </div>
-    
-    <div class="container">
-        <div class="section">
-            <div class="stats-row">
-                <div class="stat-card">
-                    <div class="stat-number">{{ students|length }}</div>
-                    <div class="stat-label">Total Students</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number">{{ students|column('promotion')|unique|length }}</div>
-                    <div class="stat-label">Promotions</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number">{{ students|column('specialisation')|unique|length }}</div>
-                    <div class="stat-label">Specializations</div>
-                </div>
-            </div>
-            
-            <div class="section-header">
-                <h2>Registered Students</h2>
-            </div>
-            
-            {% if students is empty %}
-            <div class="no-results">
-                No students registered yet.
-            </div>
-            {% else %}
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Promotion</th>
-                        <th>Specialization</th>
-                        <th>Registration Date</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for student in students %}
-                    <tr>
-                        <td>{{ student.id }}</td>
-                        <td>{{ student.name|e }}</td>
-                        <td>
-                            <a href="mailto:{{ student.email|e }}" class="email">
-                                {{ student.email|e }}
-                            </a>
-                        </td>
-                        <td>
-                            {% if student.promotion %}
-                                <span class="promotion-badge">{{ student.promotion|e }}</span>
-                            {% else %}
-                                <span style="color: #999;">N/A</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if student.specialisation %}
-                                <span class="specialisation-badge">{{ student.specialisation|e }}</span>
-                            {% else %}
-                                <span style="color: #999;">N/A</span>
-                            {% endif %}
-                        </td>
-                        <td>{{ student.created_at|date('M j, Y') }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            {% endif %}
+
+    <aside class="glass-sidebar w-72 hidden lg:flex flex-col sticky top-0 h-screen p-6">
+        <div class="mb-10 px-2">
+            <h1 class="text-2xl font-bold tracking-tight">
+                Job <span class="bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">Dating</span>
+            </h1>
+            <p class="text-xs text-gray-500 font-bold uppercase tracking-widest mt-2">Admin Control</p>
         </div>
-    </div>
+
+        <nav class="space-y-2 flex-1">
+            <a href="/admin/dashboard" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:bg-white/5 rounded-xl transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                <span class="font-semibold">Dashboard</span>
+            </a>
+            <a href="/admin/annonces" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:bg-white/5 rounded-xl transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                <span class="font-semibold">Jobs List</span>
+            </a>
+            <a href="/admin/students" class="flex items-center gap-3 px-4 py-3 bg-indigo-600/10 text-indigo-400 rounded-xl border border-indigo-500/20">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 01-12 0v1zm0 0h6v-1a6 6 0 01-12 0v1z"></path></svg>
+                <span class="font-semibold">Students</span>
+            </a>
+            <a href="/admin/create-entreprise" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:bg-white/5 rounded-xl transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                <span class="font-semibold">Companies</span>
+            </a>
+            <a href="/admin/create-annonce" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:bg-white/5 rounded-xl transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                <span class="font-semibold">Create Job</span>
+            </a>
+        </nav>
+
+        <div class="pt-6 border-t border-white/5">
+            <a href="/admin/logout" class="flex items-center gap-3 px-4 py-3 text-red-400 hover:bg-red-500/10 rounded-xl transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                <span class="font-semibold">Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-8 lg:p-12 overflow-y-auto">
+        <header class="flex justify-between items-center mb-12">
+            <div>
+                <h2 class="text-3xl font-extrabold">Students Management</h2>
+                <p class="text-gray-400 mt-1">Manage all registered students and their applications</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 p-0.5">
+                    <div class="w-full h-full rounded-full bg-[#0f172a] flex items-center justify-center">
+                        <span class="text-xs font-bold">AD</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            <div class="glass-card stat-card p-6 rounded-3xl">
+                <p class="text-gray-500 text-sm font-bold uppercase tracking-wider mb-2">Total Students</p>
+                <div class="flex items-end justify-between">
+                    <h3 class="text-4xl font-bold">{{ totalStudents }}</h3>
+                    <span class="text-green-400 text-sm font-bold">Active</span>
+                </div>
+            </div>
+            <div class="glass-card stat-card p-6 rounded-3xl">
+                <p class="text-gray-500 text-sm font-bold uppercase tracking-wider mb-2">Promotions</p>
+                <div class="flex items-end justify-between">
+                    <h3 class="text-4xl font-bold">{{ promotions }}</h3>
+                    <span class="text-purple-400 text-sm font-bold">Groups</span>
+                </div>
+            </div>
+            <div class="glass-card stat-card p-6 rounded-3xl">
+                <p class="text-gray-500 text-sm font-bold uppercase tracking-wider mb-2">Specializations</p>
+                <div class="flex items-end justify-between">
+                    <h3 class="text-4xl font-bold">{{ specializations }}</h3>
+                    <span class="text-blue-400 text-sm font-bold">Fields</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card rounded-3xl overflow-hidden">
+            <div class="p-8 border-b border-white/5 flex justify-between items-center">
+                <h3 class="text-xl font-bold">Registered Students</h3>
+                <div class="flex items-center gap-4">
+                    <div class="relative">
+                        <input type="text" id="searchStudents" placeholder="Search students..." 
+                               class="w-64 px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-indigo-400 focus:bg-white/10 transition-all text-sm">
+                        <svg class="absolute right-3 top-2.5 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-white/2 text-gray-400 uppercase text-xs tracking-widest font-bold">
+                            <th class="px-8 py-4">Student</th>
+                            <th class="px-8 py-4">Email</th>
+                            <th class="px-8 py-4">Promotion</th>
+                            <th class="px-8 py-4">Specialization</th>
+                            <th class="px-8 py-4">Registered</th>
+                            <th class="px-8 py-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5" id="studentsTableBody">
+                        {% for student in students %}
+                        <tr class="hover:bg-white/2 transition-all">
+                            <td class="px-8 py-5">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 p-0.5">
+                                        <div class="w-full h-full rounded-full bg-[#0f172a] flex items-center justify-center">
+                                            <span class="text-sm font-bold">{{ student.name|slice(0, 2)|upper }}</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-white">{{ student.name|e }}</h4>
+                                        <p class="text-sm text-gray-400">{{ student.email|e }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-8 py-5">
+                                <a href="mailto:{{ student.email|e }}" class="text-indigo-400 hover:text-indigo-300 transition-colors text-sm">
+                                    {{ student.email|e }}
+                                </a>
+                            </td>
+                            <td class="px-8 py-5">
+                                <span class="px-3 py-1 bg-purple-500/10 text-purple-400 rounded-lg text-xs font-bold border border-purple-500/20">
+                                    {{ student.promotion|default('N/A') }}
+                                </span>
+                            </td>
+                            <td class="px-8 py-5">
+                                <span class="px-3 py-1 bg-blue-500/10 text-blue-400 rounded-lg text-xs font-bold border border-blue-500/20">
+                                    {{ student.specialisation|default('N/A') }}
+                                </span>
+                            </td>
+                            <td class="px-8 py-5 text-gray-400">{{ student.created_at|date('M j, Y') }}</td>
+                            <td class="px-8 py-5">
+                                <div class="flex items-center justify-end gap-2">
+                                    <span class="flex items-center gap-2 text-green-400 text-sm">
+                                        <span class="w-2 h-2 rounded-full bg-green-400"></span>
+                                        Active
+                                    </span>
+                                    <button class="text-gray-500 hover:text-white transition-all underline text-sm">Edit</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="px-8 py-12 text-center text-gray-400">
+                                <svg class="w-12 h-12 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 01-12 0v1zm0 0h6v-1a6 6 0 01-12 0v1z"></path>
+                                </svg>
+                                <p>No students registered yet</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Search functionality
+        document.getElementById('searchStudents').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#studentsTableBody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    </script>
+
 </body>
 </html>

@@ -1,167 +1,74 @@
 <?php
+
 namespace App\Models;
 
-use App\Core\Model;
+use App\Core\EloquentManager;
 
-class Annonce extends Model
+class Annonce extends BaseModel
 {
     protected $table = 'annonces';
     
-    public function getAll()
+    protected $fillable = [
+        'titre',
+        'entreprise',
+        'entreprise_id',
+        'type_contrat',
+        'localisation',
+        'image',
+        'description',
+        'competences',
+        'deleted'
+    ];
+    
+    protected $casts = [
+        'id' => 'integer',
+        'entreprise_id' => 'integer',
+        'deleted' => 'boolean',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime'
+    ];
+    
+    public function __construct(array $attributes = [])
     {
-        $sql = "SELECT a.*, e.NAME as entreprise_name FROM {$this->table} a 
-                LEFT JOIN entreprises e ON a.entreprise_id = e.id 
-                ORDER BY a.created_at DESC";
-        $stmt = $this->db->query($sql);
-        return $stmt->fetchAll();
+        parent::__construct($attributes);
     }
     
-    public function getActive()
+    public function entreprise()
     {
-        $sql = "SELECT a.*, e.NAME as entreprise_name FROM {$this->table} a 
-                LEFT JOIN entreprises e ON a.entreprise_id = e.id 
-                WHERE a.deleted = FALSE 
-                ORDER BY a.created_at DESC";
-        $stmt = $this->db->query($sql);
-        return $stmt->fetchAll();
+        return $this->belongsTo(Entreprise::class, 'entreprise_id');
     }
     
-    public function getRecent($limit = 3)
+    public function scopeActive($query)
     {
-        return $this->db->query("SELECT a.*, e.NAME as entreprise_name FROM {$this->table} a 
-                LEFT JOIN entreprises e ON a.entreprise_id = e.id 
-                WHERE a.deleted = FALSE 
-                ORDER BY a.created_at DESC 
-                LIMIT :limit", ['limit' => $limit])->fetchAll();
+        return $query->where('deleted', false);
     }
     
-    public function getArchived()
+    public function scopeArchived($query)
     {
-        $sql = "SELECT a.*, e.NAME as entreprise_name FROM {$this->table} a 
-                LEFT JOIN entreprises e ON a.entreprise_id = e.id 
-                WHERE a.deleted = TRUE 
-                ORDER BY a.created_at DESC";
-        $stmt = $this->db->query($sql);
-        return $stmt->fetchAll();
+        return $query->where('deleted', true);
     }
     
-    public function search($query = '', $entreprise = '', $contrat = '')
+    public function scopeSearch($query, $searchTerm = '', $entrepriseId = '', $contratType = '')
     {
-        $sql = "SELECT a.*, e.NAME as entreprise_name FROM {$this->table} a 
-                LEFT JOIN entreprises e ON a.entreprise_id = e.id 
-                WHERE a.deleted = FALSE";
-        
-        $params = [];
-        
-        if (!empty($query)) {
-            $sql .= " AND (a.titre LIKE :query OR a.description LIKE :query OR a.competences LIKE :query)";
-            $params['query'] = "%{$query}%";
+        if (!empty($searchTerm)) {
+            $query->where(function ($q) use ($searchTerm) {
+                $q->where('titre', 'LIKE', "%{$searchTerm}%")
+                  ->orWhere('description', 'LIKE', "%{$searchTerm}%")
+                  ->orWhere('competences', 'LIKE', "%{$searchTerm}%")
+                  ->orWhereHas('entreprise', function ($subQuery) use ($searchTerm) {
+                      $subQuery->where('NAME', 'LIKE', "%{$searchTerm}%");
+                  });
+            });
         }
         
-        if (!empty($entreprise)) {
-            $sql .= " AND a.entreprise_id = :entreprise";
-            $params['entreprise'] = $entreprise;
+        if (!empty($entrepriseId)) {
+            $query->where('entreprise_id', $entrepriseId);
         }
         
-        if (!empty($contrat)) {
-            $sql .= " AND a.type_contrat = :contrat";
-            $params['contrat'] = $contrat;
+        if (!empty($contratType)) {
+            $query->where('type_contrat', $contratType);
         }
         
-        $sql .= " ORDER BY a.created_at DESC";
-        
-        $stmt = $this->db->query($sql, $params);
-        $result = $stmt->fetchAll();
-        
-        return $result;
-    }
-    
-    public function findById($id)
-    {
-        $sql = "SELECT a.*, e.NAME as entreprise_name FROM {$this->table} a 
-                LEFT JOIN entreprises e ON a.entreprise_id = e.id 
-                WHERE a.id = :id LIMIT 1";
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $id]);
-        return $stmt->fetch();
-    }
-    
-    public function create($data)
-    {
-        $sql = "INSERT INTO {$this->table} (titre, entreprise, type_contrat, localisation, image, description, competences, entreprise_id) 
-                VALUES (:titre, :entreprise, :type_contrat, :localisation, :image, :description, :competences, :entreprise_id)";
-        
-        $params = [
-            'titre' => $data['titre'],
-            'entreprise' => $data['entreprise'] ?? null,
-            'type_contrat' => $data['type_contrat'],
-            'localisation' => $data['localisation'],
-            'image' => $data['image'] ?? null,
-            'description' => $data['description'],
-            'competences' => $data['competences'] ?? null,
-            'entreprise_id' => $data['entreprise_id']
-        ];
-        
-        return $this->db->query($sql, $params);
-    }
-    
-    public function update($id, $data)
-    {
-        $sql = "UPDATE {$this->table} SET 
-                titre = :titre, 
-                entreprise = :entreprise, 
-                type_contrat = :type_contrat, 
-                localisation = :localisation, 
-                image = :image, 
-                description = :description, 
-                competences = :competences,
-                entreprise_id = :entreprise_id,
-                updated_at = CURRENT_TIMESTAMP
-                WHERE id = :id";
-        
-        $params = [
-            'id' => $id,
-            'titre' => $data['titre'],
-            'entreprise' => $data['entreprise'],
-            'type_contrat' => $data['type_contrat'],
-            'localisation' => $data['localisation'],
-            'image' => $data['image'] ?? null,
-            'description' => $data['description'],
-            'competences' => $data['competences'],
-            'entreprise_id' => $data['entreprise_id']
-        ];
-        
-        return $this->db->query($sql, $params);
-    }
-    
-    public function archive($id)
-    {
-        $sql = "UPDATE {$this->table} SET deleted = TRUE WHERE id = :id";
-        return $this->db->query($sql, ['id' => $id]);
-    }
-    
-    public function restore($id)
-    {
-        $sql = "UPDATE {$this->table} SET deleted = FALSE WHERE id = :id";
-        return $this->db->query($sql, ['id' => $id]);
-    }
-    
-    public function getStatistics()
-    {
-        $stats = [];
-        
-        // Active announcements
-        $sql = "SELECT COUNT(*) as count FROM {$this->table} WHERE deleted = FALSE";
-        $stmt = $this->db->query($sql);
-        $stats['active'] = $stmt->fetch()['count'];
-        
-        // Archived announcements
-        $sql = "SELECT COUNT(*) as count FROM {$this->table} WHERE deleted = TRUE";
-        $stmt = $this->db->query($sql);
-        $stats['archived'] = $stmt->fetch()['count'];
-        
-        return $stats;
-        
-        return $stats;
+        return $query;
     }
 }

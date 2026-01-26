@@ -1,0 +1,28 @@
+{
+  "name": "github",
+  "version": "1.0.0",
+  "description": "A comprehensive job dating platform built with a custom PHP MVC framework, connecting YouCode students with employment opportunities.",
+  "main": "index.js",
+  "scripts": {
+    "build-css": "tailwindcss -i ./resources/css/input.css -o ./public/css/style.css --watch",
+    "build-css-prod": "tailwindcss -i ./resources/css/input.css -o ./public/css/style.css --minify",
+    "dev": "npm run build-css",
+    "build": "npm run build-css-prod",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ferd-aboubakr/l3ayba.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ferd-aboubakr/l3ayba/issues"
+  },
+  "homepage": "https://github.com/ferd-aboubakr/l3ayba#readme",
+  "devDependencies": {
+    "tailwindcss": "^4.1.18"
+  }
+}
